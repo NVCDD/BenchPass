@@ -22,7 +22,10 @@ class ReminderService {
     );
 
     await _plugin.initialize(
-      const InitializationSettings(android: androidSettings, iOS: iosSettings),
+      settings: const InitializationSettings(
+        android: androidSettings,
+        iOS: iosSettings,
+      ),
     );
 
     await _plugin
@@ -58,16 +61,14 @@ class ReminderService {
       final pickupReminder = loan.startTime.subtract(const Duration(hours: 1));
       if (loan.status == 'scheduled' && pickupReminder.isAfter(now)) {
         await _plugin.zonedSchedule(
-          loan.id * 10 + 1,
-          isAttendant ? 'Pickup in 1 Hour (${loan.bayCode})' : 'BenchPass Pickup in 1 Hour',
-          isAttendant
+          id: loan.id * 10 + 1,
+          title: isAttendant ? 'Pickup in 1 Hour (${loan.bayCode})' : 'BenchPass Pickup in 1 Hour',
+          body: isAttendant
               ? '${loan.borrowerName ?? 'Student'} picking up ${loan.equipmentName} (${loan.passCode})'
               : 'Collect ${loan.equipmentName} at ${loan.labBayName} (${loan.bayCode})',
-          tz.TZDateTime.from(pickupReminder, tz.local),
-          details,
+          scheduledDate: tz.TZDateTime.from(pickupReminder, tz.local),
+          notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
         );
         scheduledCount++;
       }
@@ -75,16 +76,14 @@ class ReminderService {
       final returnReminder = loan.endTime.subtract(const Duration(hours: 1));
       if (returnReminder.isAfter(now)) {
         await _plugin.zonedSchedule(
-          loan.id * 10 + 2,
-          isAttendant ? 'Return Expected in 1 Hour' : 'BenchPass Return Due in 1 Hour',
-          isAttendant
+          id: loan.id * 10 + 2,
+          title: isAttendant ? 'Return Expected in 1 Hour' : 'BenchPass Return Due in 1 Hour',
+          body: isAttendant
               ? '${loan.borrowerName ?? 'Student'} returning ${loan.equipmentName} to ${loan.bayCode}'
               : 'Return ${loan.equipmentName} to ${loan.labBayName} (${loan.bayCode}) within 1 hour',
-          tz.TZDateTime.from(returnReminder, tz.local),
-          details,
+          scheduledDate: tz.TZDateTime.from(returnReminder, tz.local),
+          notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
         );
         scheduledCount++;
       }
