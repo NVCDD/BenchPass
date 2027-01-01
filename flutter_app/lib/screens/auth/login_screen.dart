@@ -92,7 +92,41 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           const Text('Sign In (24-Hour Session)',
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              ActionChip(
+                                avatar: const Icon(Icons.school_outlined, size: 15),
+                                label: const Text('Student', style: TextStyle(fontSize: 12)),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() {
+                                  _emailCtrl.text = 'student1@campus.edu';
+                                  _passCtrl.text = 'password';
+                                }),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.engineering_outlined, size: 15),
+                                label: const Text('Attendant', style: TextStyle(fontSize: 12)),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() {
+                                  _emailCtrl.text = 'attendant1@campus.edu';
+                                  _passCtrl.text = 'password';
+                                }),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.admin_panel_settings_outlined, size: 15),
+                                label: const Text('Admin', style: TextStyle(fontSize: 12)),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() {
+                                  _emailCtrl.text = 'admin@campus.edu';
+                                  _passCtrl.text = 'password';
+                                }),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           TextField(
                             controller: _emailCtrl,
                             keyboardType: TextInputType.emailAddress,
