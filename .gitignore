@@ -5,6 +5,9 @@ flutter_app/build/
 flutter_app/.flutter-plugins
 flutter_app/.flutter-plugins-dependencies
 
+# Secrets (never commit real DB credentials)
+api/config.php
+
 # IDE / OS
 .idea/
 .vscode/

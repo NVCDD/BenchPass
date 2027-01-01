@@ -1,32 +1,25 @@
 <?php
-// ============================================================================
-// BenchPass API Configuration
-// Update DB_* and MAIL_* constants with your online hosting credentials.
-// ============================================================================
+// Copy this file to config.php and fill in your online MySQL & mail credentials.
+// Never commit config.php with real passwords to GitHub.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Session-Token');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
 
-// Online MySQL Database Credentials (NO localhost in final submission)
-define('DB_HOST', getenv('BP_DB_HOST') ?: 'mysql-youraccount.alwaysdata.net');
-define('DB_NAME', getenv('BP_DB_NAME') ?: 'youraccount_benchpass');
-define('DB_USER', getenv('BP_DB_USER') ?: 'youraccount_user');
-define('DB_PASS', getenv('BP_DB_PASS') ?: 'your_strong_db_password');
+define('DB_HOST', getenv('BP_DB_HOST') ?: 'fdb1029.awardspace.net');
+define('DB_NAME', getenv('BP_DB_NAME') ?: '4811278_benchpass');
+define('DB_USER', getenv('BP_DB_USER') ?: '4811278_benchpass');
+define('DB_PASS', getenv('BP_DB_PASS') ?: 'YOUR_AWARDSPACE_DB_PASSWORD');
 
-// Email Verification Settings
-define('MAIL_FROM', getenv('BP_MAIL_FROM') ?: 'noreply@yourdomain.com');
+define('MAIL_FROM', getenv('BP_MAIL_FROM') ?: 'noreply@benchpass-nvcdd.atwebpages.com');
 define('MAIL_FROM_NAME', 'BenchPass Campus Labs');
-
-// Set to false on production hosting once email delivery is verified.
-// When true, send_otp.php also returns `debug_otp` if PHP mail() is unavailable.
-define('DEV_OTP_FALLBACK', false);
+define('DEV_OTP_FALLBACK', true);
 
 date_default_timezone_set('UTC');
 

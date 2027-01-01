@@ -18,10 +18,29 @@ function get_json_body(): array {
 
 function get_bearer_token(): ?string {
     $headers = function_exists('getallheaders') ? getallheaders() : [];
-    $auth = $headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+
+    // 1. Custom header (never stripped by AwardSpace / Apache CGI)
+    $xToken = $headers['X-Session-Token']
+        ?? $headers['x-session-token']
+        ?? ($_SERVER['HTTP_X_SESSION_TOKEN'] ?? '');
+    if (preg_match('/^[a-f0-9]{64}$/i', trim($xToken))) {
+        return trim($xToken);
+    }
+
+    // 2. Standard Authorization: Bearer <token>
+    $auth = $headers['Authorization']
+        ?? $headers['authorization']
+        ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
     if (preg_match('/Bearer\s+([a-f0-9]{64})/i', $auth, $m)) {
         return $m[1];
     }
+
+    // 3. Optional query param fallback
+    $qToken = trim($_GET['token'] ?? '');
+    if (preg_match('/^[a-f0-9]{64}$/i', $qToken)) {
+        return $qToken;
+    }
+
     return null;
 }
 

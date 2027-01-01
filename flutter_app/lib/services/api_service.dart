@@ -19,6 +19,7 @@ class ApiService {
       final token = await AuthStorage.getValidToken();
       if (token != null) {
         h['Authorization'] = 'Bearer $token';
+        h['X-Session-Token'] = token;
       }
     }
     return h;
