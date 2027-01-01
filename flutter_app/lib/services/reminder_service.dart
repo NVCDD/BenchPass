@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -10,7 +11,7 @@ class ReminderService {
   static bool _initialized = false;
 
   static Future<void> init() async {
-    if (_initialized) return;
+    if (kIsWeb || _initialized) return;
     tzdata.initializeTimeZones();
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -33,6 +34,7 @@ class ReminderService {
 
   /// Syncs 1-hour pre-pickup and 1-hour pre-return notifications for all upcoming/active loans.
   static Future<int> syncLoanReminders(List<LoanItem> loans, {required bool isAttendant}) async {
+    if (kIsWeb) return 0;
     await init();
     await _plugin.cancelAll();
 
