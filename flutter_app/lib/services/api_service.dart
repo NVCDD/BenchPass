@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/models.dart';
@@ -13,9 +14,12 @@ class ApiException implements Exception {
 }
 
 class ApiService {
-  static Future<Map<String, String>> _headers({bool auth = true}) async {
-    final h = <String, String>{'Content-Type': 'application/json'};
-    if (auth) {
+  static Future<Map<String, String>> _headers({bool auth = true, bool jsonBody = true}) async {
+    final h = <String, String>{};
+    if (jsonBody) {
+      h['Content-Type'] = 'application/json';
+    }
+    if (auth && !kIsWeb) {
       final token = await AuthStorage.getValidToken();
       if (token != null) {
         h['Authorization'] = 'Bearer $token';
@@ -23,6 +27,22 @@ class ApiService {
       }
     }
     return h;
+  }
+
+  static Future<Uri> _uri(
+    String path, {
+    Map<String, String>? query,
+    bool auth = true,
+  }) async {
+    final qp = <String, String>{...?query};
+    if (auth) {
+      final token = await AuthStorage.getValidToken();
+      if (token != null) {
+        qp['token'] = token;
+      }
+    }
+    final base = Uri.parse('${ApiConfig.baseUrl}/$path');
+    return qp.isEmpty ? base : base.replace(queryParameters: qp);
   }
 
   static Map<String, dynamic> _decode(http.Response res) {
@@ -41,13 +61,13 @@ class ApiService {
   // ---- Auth, CAPTCHA & Email OTP ----
 
   static Future<Map<String, dynamic>> fetchCaptcha() async {
-    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/captcha.php'));
+    final res = await http.get(await _uri('captcha.php', auth: false));
     return _decode(res);
   }
 
   static Future<Map<String, dynamic>> sendOtp(String email) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/send_otp.php'),
+      await _uri('send_otp.php', auth: false),
       headers: await _headers(auth: false),
       body: jsonEncode({'email': email}),
     );
@@ -56,7 +76,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> verifyOtp(String email, String otp) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/verify_otp.php'),
+      await _uri('verify_otp.php', auth: false),
       headers: await _headers(auth: false),
       body: jsonEncode({'email': email, 'otp': otp}),
     );
@@ -74,7 +94,7 @@ class ApiService {
     required String captchaAnswer,
   }) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/register.php'),
+      await _uri('register.php', auth: false),
       headers: await _headers(auth: false),
       body: jsonEncode({
         'full_name': fullName,
@@ -104,7 +124,7 @@ class ApiService {
     required String captchaAnswer,
   }) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/login.php'),
+      await _uri('login.php', auth: false),
       headers: await _headers(auth: false),
       body: jsonEncode({
         'email': email,
@@ -128,8 +148,8 @@ class ApiService {
     if (token == null) return null;
     try {
       final res = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/session.php'),
-        headers: await _headers(auth: true),
+        await _uri('session.php'),
+        headers: await _headers(jsonBody: false),
       );
       final data = _decode(res);
       final user = AppUser.fromJson(data['user']);
@@ -148,8 +168,8 @@ class ApiService {
   static Future<void> logout() async {
     try {
       await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/logout.php'),
-        headers: await _headers(auth: true),
+        await _uri('logout.php'),
+        headers: await _headers(jsonBody: false),
       );
     } catch (_) {}
     await AuthStorage.clear();
@@ -158,7 +178,7 @@ class ApiService {
   // ---- Metadata ----
 
   static Future<({List<CategoryItem> categories, List<LabBay> labs})> fetchMeta() async {
-    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/meta.php'));
+    final res = await http.get(await _uri('meta.php', auth: false));
     final data = _decode(res);
     final cats = (data['categories'] as List)
         .map((e) => CategoryItem.fromJson(Map<String, dynamic>.from(e)))
@@ -186,8 +206,10 @@ class ApiService {
       if (labBayId != null) 'lab_bay_id': labBayId.toString(),
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
     };
-    final uri = Uri.parse('${ApiConfig.baseUrl}/equipment_search.php').replace(queryParameters: qp);
-    final res = await http.get(uri, headers: await _headers());
+    final res = await http.get(
+      await _uri('equipment_search.php', query: qp),
+      headers: await _headers(jsonBody: false),
+    );
     final data = _decode(res);
     final items = (data['items'] as List)
         .map((e) => EquipmentItem.fromJson(Map<String, dynamic>.from(e)))
@@ -201,8 +223,8 @@ class ApiService {
 
   static Future<List<LoanItem>> fetchBorrowerLoans() async {
     final res = await http.get(
-      Uri.parse('${ApiConfig.baseUrl}/loans.php'),
-      headers: await _headers(),
+      await _uri('loans.php'),
+      headers: await _headers(jsonBody: false),
     );
     final data = _decode(res);
     return (data['loans'] as List)
@@ -218,7 +240,7 @@ class ApiService {
     String? notes,
   }) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/loans.php'),
+      await _uri('loans.php'),
       headers: await _headers(),
       body: jsonEncode({
         'equipment_id': equipmentId,
@@ -233,7 +255,7 @@ class ApiService {
 
   static Future<void> updateBorrowerLoan(int loanId, String action) async {
     final res = await http.patch(
-      Uri.parse('${ApiConfig.baseUrl}/loans.php'),
+      await _uri('loans.php'),
       headers: await _headers(),
       body: jsonEncode({'loan_id': loanId, 'action': action}),
     );
@@ -244,8 +266,8 @@ class ApiService {
 
   static Future<List<EquipmentItem>> fetchAttendantInventory() async {
     final res = await http.get(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_inventory.php'),
-      headers: await _headers(),
+      await _uri('attendant_inventory.php'),
+      headers: await _headers(jsonBody: false),
     );
     final data = _decode(res);
     return (data['items'] as List)
@@ -262,7 +284,7 @@ class ApiService {
     required List<Map<String, dynamic>> windows,
   }) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_inventory.php'),
+      await _uri('attendant_inventory.php'),
       headers: await _headers(),
       body: jsonEncode({
         'name': name,
@@ -283,7 +305,7 @@ class ApiService {
     required int totalStock,
   }) async {
     final res = await http.put(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_inventory.php'),
+      await _uri('attendant_inventory.php'),
       headers: await _headers(),
       body: jsonEncode({
         'id': id,
@@ -302,7 +324,7 @@ class ApiService {
     required String endTime,
   }) async {
     final res = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_windows.php'),
+      await _uri('attendant_windows.php'),
       headers: await _headers(),
       body: jsonEncode({
         'equipment_id': equipmentId,
@@ -316,16 +338,16 @@ class ApiService {
 
   static Future<void> deleteAvailabilityWindow(int windowId) async {
     final res = await http.delete(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_windows.php?id=$windowId'),
-      headers: await _headers(),
+      await _uri('attendant_windows.php', query: {'id': windowId.toString()}),
+      headers: await _headers(jsonBody: false),
     );
     _decode(res);
   }
 
   static Future<List<LoanItem>> fetchAttendantLoans() async {
     final res = await http.get(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_loans.php'),
-      headers: await _headers(),
+      await _uri('attendant_loans.php'),
+      headers: await _headers(jsonBody: false),
     );
     final data = _decode(res);
     return (data['loans'] as List)
@@ -335,7 +357,7 @@ class ApiService {
 
   static Future<void> updateAttendantLoanStatus(int loanId, String status) async {
     final res = await http.patch(
-      Uri.parse('${ApiConfig.baseUrl}/attendant_loans.php'),
+      await _uri('attendant_loans.php'),
       headers: await _headers(),
       body: jsonEncode({'loan_id': loanId, 'status': status}),
     );
@@ -354,8 +376,10 @@ class ApiService {
       if (labBayId != null) 'lab_bay_id': labBayId.toString(),
       if (status != null && status.isNotEmpty) 'status': status,
     };
-    final uri = Uri.parse('${ApiConfig.baseUrl}/admin_analytics.php').replace(queryParameters: qp);
-    final res = await http.get(uri, headers: await _headers());
+    final res = await http.get(
+      await _uri('admin_analytics.php', query: qp),
+      headers: await _headers(jsonBody: false),
+    );
     return _decode(res);
   }
 }
